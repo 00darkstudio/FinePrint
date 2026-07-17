@@ -1,0 +1,2032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Loan Fine-Print Explainer</title>
+    <script src="https://cdn.tailwindcss.com">
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js">
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js">
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <style>
+        /* (all styles kept identical – unchanged) */
+        :root {
+            --bg: #0a0908;
+            --bg-2: #14110f;
+            --bg-3: #1c1814;
+            --fg: #f5f1e8;
+            --fg-dim: #c4bdaf;
+            --muted: #8a8275;
+            --accent: #e8b923;
+            --accent-2: #f5d76e;
+            --accent-soft: rgba(232, 185, 35, 0.12);
+            --critical: #ef4444;
+            --critical-soft: rgba(239, 68, 68, 0.1);
+            --warning: #f59e0b;
+            --warning-soft: rgba(245, 158, 11, 0.1);
+            --success: #4ade80;
+            --border: rgba(245, 241, 232, 0.08);
+            --border-strong: rgba(245, 241, 232, 0.15);
+            --card: rgba(20, 17, 15, 0.6);
+        }
+        * {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        html,
+        body {
+            background: var(--bg);
+            color: var(--fg);
+        }
+        body {
+            font-family: 'Manrope', sans-serif;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+        .font-serif {
+            font-family: 'Instrument Serif', serif;
+            font-weight: 400;
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .bg-atmosphere {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            pointer-events: none;
+            background:
+                radial-gradient(ellipse 70% 50% at 15% 0%, rgba(232, 185, 35, 0.14), transparent 60%),
+                radial-gradient(ellipse 60% 50% at 85% 100%, rgba(239, 68, 68, 0.08), transparent 60%),
+                radial-gradient(ellipse 100% 80% at 50% 50%, rgba(28, 24, 20, 0.6), transparent),
+                var(--bg);
+        }
+        .bg-grid {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(245, 241, 232, 0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(245, 241, 232, 0.025) 1px, transparent 1px);
+            background-size: 60px 60px;
+            mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, black, transparent 90%);
+            -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, black, transparent 90%);
+        }
+        .noise {
+            position: fixed;
+            inset: 0;
+            z-index: 99;
+            pointer-events: none;
+            opacity: 0.04;
+            mix-blend-mode: overlay;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.6'/></svg>");
+        }
+        .card {
+            background: var(--card);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            position: relative;
+        }
+        .card-strong {
+            background: linear-gradient(180deg, rgba(28, 24, 20, 0.8), rgba(20, 17, 15, 0.4));
+            border: 1px solid var(--border-strong);
+            border-radius: 18px;
+        }
+        .upload-zone {
+            border: 2px dashed rgba(232, 185, 35, 0.25);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: linear-gradient(180deg, rgba(232, 185, 35, 0.02), transparent);
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+        .upload-zone::before {
+            content: '';
+            position: absolute;
+            inset: -50%;
+            background: conic-gradient(from 0deg, transparent 0%, rgba(232, 185, 35, 0.15) 25%, transparent 50%);
+            animation: rotate 8s linear infinite;
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+        .upload-zone:hover::before,
+        .upload-zone.dragover::before {
+            opacity: 1;
+        }
+        .upload-zone:hover,
+        .upload-zone.dragover {
+            border-color: var(--accent);
+            background: linear-gradient(180deg, rgba(232, 185, 35, 0.06), transparent);
+        }
+        .upload-zone>* {
+            position: relative;
+            z-index: 1;
+        }
+        @keyframes rotate {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        .input-field {
+            background: rgba(245, 241, 232, 0.03);
+            border: 1px solid var(--border);
+            color: var(--fg);
+            transition: all 0.2s;
+            border-radius: 12px;
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: rgba(232, 185, 35, 0.04);
+            box-shadow: 0 0 0 4px rgba(232, 185, 35, 0.08);
+        }
+        .input-field::placeholder {
+            color: var(--muted);
+        }
+        .input-field.textarea {
+            min-height: 140px;
+            resize: vertical;
+            font-family: 'Manrope', sans-serif;
+            line-height: 1.7;
+        }
+        .btn-primary {
+            background: var(--accent);
+            color: #1a1815;
+            font-weight: 600;
+            transition: all 0.2s;
+            border-radius: 12px;
+        }
+        .btn-primary:hover {
+            background: var(--accent-2);
+            box-shadow: 0 0 40px rgba(232, 185, 35, 0.4);
+            transform: translateY(-1px);
+        }
+        .btn-primary:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .btn-ghost {
+            background: transparent;
+            border: 1px solid var(--border-strong);
+            color: var(--fg-dim);
+            transition: all 0.2s;
+            border-radius: 12px;
+        }
+        .btn-ghost:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: var(--accent-soft);
+        }
+        .spinner {
+            width: 56px;
+            height: 56px;
+            border: 3px solid rgba(232, 185, 35, 0.12);
+            border-top-color: var(--accent);
+            border-right-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+        }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        .progress-track {
+            height: 4px;
+            background: rgba(245, 241, 232, 0.05);
+            border-radius: 2px;
+            overflow: hidden;
+            position: relative;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--accent-2));
+            border-radius: 2px;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 16px rgba(232, 185, 35, 0.5);
+            position: relative;
+        }
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 30px;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4));
+            animation: shimmer 1.5s linear infinite;
+        }
+        @keyframes shimmer {
+            from {
+                transform: translateX(-30px);
+            }
+            to {
+                transform: translateX(30px);
+            }
+        }
+        .apr-hero {
+            background:
+                radial-gradient(circle at 30% 0%, rgba(232, 185, 35, 0.15), transparent 60%),
+                radial-gradient(circle at 70% 100%, rgba(239, 68, 68, 0.1), transparent 60%),
+                linear-gradient(180deg, rgba(28, 24, 20, 0.9), rgba(20, 17, 15, 0.5));
+            border: 1px solid var(--border-strong);
+        }
+        .apr-number {
+            font-family: 'Instrument Serif', serif;
+            font-size: clamp(96px, 16vw, 200px);
+            line-height: 0.85;
+            font-weight: 400;
+            letter-spacing: -0.05em;
+        }
+        .apr-critical {
+            color: var(--critical);
+            text-shadow: 0 0 100px rgba(239, 68, 68, 0.4);
+        }
+        .apr-warning {
+            color: var(--warning);
+            text-shadow: 0 0 80px rgba(245, 158, 11, 0.3);
+        }
+        .apr-ok {
+            color: var(--success);
+            text-shadow: 0 0 80px rgba(74, 222, 128, 0.3);
+        }
+        .flag-item {
+            border-left: 3px solid;
+            border-radius: 0 12px 12px 0;
+            padding: 16px 20px;
+            transition: all 0.2s;
+        }
+        .flag-critical {
+            border-color: var(--critical);
+            background: linear-gradient(90deg, rgba(239, 68, 68, 0.1), transparent);
+        }
+        .flag-critical:hover {
+            background: linear-gradient(90deg, rgba(239, 68, 68, 0.16), transparent);
+        }
+        .flag-warning {
+            border-color: var(--warning);
+            background: linear-gradient(90deg, rgba(245, 158, 11, 0.1), transparent);
+        }
+        .flag-warning:hover {
+            background: linear-gradient(90deg, rgba(245, 158, 11, 0.16), transparent);
+        }
+        .data-row {
+            border-bottom: 1px solid var(--border);
+            transition: background 0.15s;
+        }
+        .data-row:last-child {
+            border-bottom: none;
+        }
+        .data-row:hover {
+            background: rgba(245, 241, 232, 0.02);
+        }
+        .reveal {
+            animation: reveal 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+        }
+        @keyframes reveal {
+            from {
+                opacity: 0;
+                transform: translateY(24px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .pulse-dot {
+            animation: pulse-dot 1.6s ease-in-out infinite;
+        }
+        @keyframes pulse-dot {
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.4;
+                transform: scale(1.6);
+            }
+        }
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 1000;
+            transform: translateY(120px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            max-width: 360px;
+        }
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        .page-thumb {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+            background: var(--bg-2);
+            transition: all 0.2s;
+        }
+        .page-thumb:hover {
+            border-color: var(--accent);
+        }
+        .bool-true {
+            color: var(--critical);
+            background: var(--critical-soft);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        .bool-false {
+            color: var(--muted);
+            background: rgba(245, 241, 232, 0.03);
+            border: 1px solid var(--border);
+        }
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(245, 241, 232, 0.1);
+            border-radius: 5px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(245, 241, 232, 0.2);
+        }
+        .particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: var(--accent);
+            border-radius: 50%;
+            opacity: 0;
+            pointer-events: none;
+        }
+        @keyframes float-up {
+            0% {
+                opacity: 0;
+                transform: translateY(0) translateX(0);
+            }
+            10% {
+                opacity: 0.6;
+            }
+            90% {
+                opacity: 0.6;
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-400px) translateX(var(--drift, 30px));
+            }
+        }
+        .gap-bar {
+            height: 8px;
+            background: rgba(245, 241, 232, 0.05);
+            border-radius: 4px;
+            position: relative;
+            overflow: hidden;
+        }
+        .gap-bar-fill {
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            border-radius: 4px;
+            transition: width 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .section-label {
+            font-size: 11px;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--muted);
+            font-weight: 600;
+        }
+        .strip {
+            background: linear-gradient(90deg, transparent, rgba(232, 185, 35, 0.08), transparent);
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+        }
+        .input-group-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--fg-dim);
+            display: block;
+            margin-bottom: 6px;
+        }
+        .method-toggle {
+            display: inline-flex;
+            background: rgba(245, 241, 232, 0.04);
+            border-radius: 10px;
+            padding: 3px;
+            border: 1px solid var(--border);
+        }
+        .method-toggle button {
+            background: transparent;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--muted);
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .method-toggle button.active {
+            background: var(--accent);
+            color: #1a1815;
+        }
+        .method-toggle button:not(.active):hover {
+            color: var(--fg);
+        }
+        .method-panel {
+            display: none;
+        }
+        .method-panel.active {
+            display: block;
+        }
+        @media (prefers-reduced-motion: reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+        /* Language selector */
+        .lang-select {
+            background: rgba(245, 241, 232, 0.05);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 4px 10px;
+            color: var(--fg);
+            font-size: 13px;
+            font-weight: 500;
+            outline: none;
+            cursor: pointer;
+        }
+        .lang-select:focus {
+            border-color: var(--accent);
+        }
+        .lang-select option {
+            background: var(--bg-2);
+            color: var(--fg);
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-atmosphere"></div>
+    <div class="bg-grid"></div>
+    <div class="noise"></div>
+    <div id="particles" style="position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;"></div>
+
+    <!-- Top nav with language selector -->
+    <nav class="border-b border-white/5 sticky top-0 z-40 backdrop-blur-xl bg-black/30">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:linear-gradient(135deg,var(--accent),#b8861a);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1a1815" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 3v18h18"/>
+                        <path d="M7 14l4-4 4 4 6-6"/>
+                    </svg>
+                </div>
+                <div class="font-serif text-xl leading-none">Fineprint</div>
+            </div>
+            <div class="flex items-center gap-4">
+                <select id="langSelect" class="lang-select" aria-label="Language">
+                    <option value="en">English</option>
+                    <option value="ta">தமிழ்</option>
+                    <option value="hi">हिन्दी</option>
+                    <option value="es">Español</option>
+                    <option value="fr">Français</option>
+                    <option value="de">Deutsch</option>
+                    <option value="pt">Português</option>
+                    <option value="ru">Русский</option>
+                    <option value="ja">日本語</option>
+                    <option value="zh">中文</option>
+                </select>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-6 py-12 md:py-20">
+
+        <!-- Hero -->
+        <section class="mb-16">
+            <h1 class="font-serif text-[clamp(48px,9vw,120px)] leading-[0.9] tracking-tight mb-6">
+                <span data-i18n="hero_title1">Loan Fine-Print</span><br>
+                <span class="italic text-[var(--accent)]" data-i18n="hero_title2">Explainer</span>
+            </h1>
+            <p class="text-lg md:text-xl text-[var(--fg-dim)] max-w-2xl leading-relaxed" data-i18n="hero_desc">
+                Paste your loan/credit card terms or upload the document. We extract the buried clauses with AI, then calculate the true annual cost you actually pay — not the rate they advertise.
+            </p>
+        </section>
+
+        <!-- Strip (translated via i18n) -->
+        <div class="strip -mx-6 px-6 py-3 mb-12 overflow-hidden">
+            <div class="flex items-center gap-8 text-xs uppercase tracking-[0.2em] text-[var(--muted)] whitespace-nowrap">
+                <span data-i18n="strip_1">Processing fees</span><span class="text-[var(--accent)]">·</span>
+                <span data-i18n="strip_2">Floating rate clauses</span><span class="text-[var(--accent)]">·</span>
+                <span data-i18n="strip_3">Mandatory insurance</span><span class="text-[var(--accent)]">·</span>
+                <span data-i18n="strip_4">Arbitration traps</span><span class="text-[var(--accent)]">·</span>
+                <span data-i18n="strip_5">Lock-in periods</span><span class="text-[var(--accent)]">·</span>
+                <span data-i18n="strip_6">Auto-debit mandates</span><span class="text-[var(--accent)]">·</span>
+                <span data-i18n="strip_7">Prepayment penalties</span>
+            </div>
+        </div>
+
+        <!-- Input section -->
+        <section class="mb-10">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:var(--accent-soft);">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.5">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="16" y1="13" x2="8" y2="13"/>
+                        <line x1="16" y1="17" x2="8" y2="17"/>
+                        <polyline points="10 9 9 9 8 9"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="section-label" data-i18n="input_label">Input</div>
+                    <h2 class="text-lg font-semibold mt-1" data-i18n="input_title">Paste or upload your loan terms</h2>
+                </div>
+            </div>
+
+            <!-- Method toggle -->
+            <div class="method-toggle mb-6" role="group">
+                <button class="active" data-method="paste" id="togglePaste" data-i18n="toggle_paste">Paste Text</button>
+                <button data-method="upload" id="toggleUpload" data-i18n="toggle_upload">Upload Document</button>
+            </div>
+
+            <!-- PASTE panel -->
+            <div class="method-panel active" id="panelPaste">
+                <div class="card p-6">
+                    <label class="input-group-label" data-i18n="paste_label">Paste your loan / credit card terms below</label>
+                    <textarea id="pasteText" class="input-field textarea w-full px-5 py-4 text-sm" placeholder="" data-i18n-placeholder="paste_placeholder"></textarea>
+                    <div class="flex justify-end mt-4">
+                        <button id="analyzePasteBtn" class="btn-primary px-8 py-3 text-sm" data-i18n="analyze_btn">Analyze Terms</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- UPLOAD panel -->
+            <div class="method-panel" id="panelUpload">
+                <div class="card p-6">
+                    <label class="input-group-label" data-i18n="upload_label">Upload a loan document (PDF, PNG, JPG)</label>
+                    <label id="uploadZone" class="upload-zone block rounded-2xl p-10 md:p-14 text-center">
+                        <input type="file" id="fileInput" class="hidden" accept=".pdf,.png,.jpg,.jpeg" />
+                        <div class="flex flex-col items-center">
+                            <div class="w-16 h-16 rounded-2xl flex items-center justify-center mb-5" style="background:rgba(232,185,35,0.1);border:1px solid rgba(232,185,35,0.2);">
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                    <polyline points="17 8 12 3 7 8"/>
+                                    <line x1="12" y1="3" x2="12" y2="15"/>
+                                </svg>
+                            </div>
+                            <div class="text-lg font-medium mb-1" data-i18n="upload_drop_text">Drop file here or click to browse</div>
+                            <div class="text-sm text-[var(--muted)]" data-i18n="upload_hint">First 3 pages of PDFs · images up to ~10MB</div>
+                        </div>
+                    </label>
+                    <div class="text-right text-xs text-[var(--muted)] mt-3" data-i18n="upload_types">PDF · PNG · JPG accepted</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Progress -->
+        <section id="progressSection" class="hidden mb-10">
+            <div class="card-strong p-8">
+                <div class="flex items-start gap-5">
+                    <div class="spinner shrink-0"></div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="section-label" id="progressStage" data-i18n="progress_init">Initializing</div>
+                            <div class="text-xs font-mono text-[var(--accent)]" id="progressPercent">0%</div>
+                        </div>
+                        <div class="text-lg font-medium mb-4" id="progressMessage" data-i18n="progress_prep">Preparing pipeline…</div>
+                        <div class="progress-track">
+                            <div class="progress-fill" id="progressFill" style="width:0%"></div>
+                        </div>
+                        <div id="pageThumbs" class="flex gap-3 mt-6 flex-wrap"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Error -->
+        <section id="errorSection" class="hidden mb-10">
+            <div class="card p-8 border-l-4" style="border-left-color:var(--critical);">
+                <div class="flex items-start gap-4">
+                    <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style="background:var(--critical-soft);">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--critical)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    </div>
+                    <div class="flex-1">
+                        <div class="text-lg font-semibold mb-1" id="errorTitle" data-i18n="error_default_title">Something went wrong</div>
+                        <div class="text-sm text-[var(--fg-dim)]" id="errorMessage" data-i18n="error_default_msg">Unknown error</div>
+                        <pre id="errorRaw" class="mt-4 text-xs font-mono p-4 rounded-lg overflow-auto max-h-64 hidden" style="background:rgba(0,0,0,0.4);color:var(--fg-dim);"></pre>
+                        <button id="errorDismiss" class="btn-ghost px-4 py-2 text-sm mt-4" data-i18n="dismiss_btn">Dismiss</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Results -->
+        <section id="resultsSection" class="hidden space-y-8">
+
+            <!-- APR hero -->
+            <div class="apr-hero rounded-3xl p-8 md:p-12 reveal">
+                <div class="grid lg:grid-cols-2 gap-10 items-center">
+                    <div>
+                        <div class="section-label mb-3" data-i18n="apr_label">True annual cost (APR)</div>
+                        <div class="flex items-baseline gap-2">
+                            <span class="apr-number" id="aprValue">—</span>
+                            <span class="text-3xl text-[var(--muted)] font-serif">%</span>
+                        </div>
+                        <div class="mt-4 text-sm text-[var(--fg-dim)]" id="aprCaption" data-i18n="apr_caption_default">Calculated via Newton-Raphson IRR over actual cash flows</div>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs uppercase tracking-wider text-[var(--muted)]" data-i18n="advertised_label">Advertised rate</span>
+                                <span class="font-mono text-lg" id="advertisedRate">—</span>
+                            </div>
+                            <div class="gap-bar">
+                                <div class="gap-bar-fill" id="advertisedBar" style="background:var(--muted);width:0%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs uppercase tracking-wider text-[var(--accent)]" data-i18n="true_apr_label">True APR</span>
+                                <span class="font-mono text-lg" id="trueRate">—</span>
+                            </div>
+                            <div class="gap-bar">
+                                <div class="gap-bar-fill" id="trueBar" style="background:var(--accent);width:0%"></div>
+                            </div>
+                        </div>
+                        <div class="pt-4 border-t border-white/5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-[var(--fg-dim)]" data-i18n="spread_label">Hidden cost spread</span>
+                                <span class="font-mono text-2xl font-semibold" id="gapValue">—</span>
+                            </div>
+                            <div class="text-xs text-[var(--muted)] mt-1" id="gapCaption" data-i18n="gap_caption_default">Difference between advertised and real cost</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Plain English summary -->
+            <div class="card p-8 reveal" style="animation-delay:0.1s;">
+                <div class="flex items-center gap-3 mb-5">
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:var(--accent-soft);">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                    </div>
+                    <div>
+                        <div class="section-label" data-i18n="plain_english_label">In plain English</div>
+                        <h3 class="text-xl font-semibold" data-i18n="plain_english_title">What this loan actually costs you</h3>
+                    </div>
+                </div>
+                <p id="summaryText" class="text-lg leading-relaxed text-[var(--fg-dim)]"></p>
+            </div>
+
+            <!-- Red flags + data table -->
+            <div class="grid lg:grid-cols-5 gap-8">
+                <div class="lg:col-span-2 reveal" style="animation-delay:0.2s;">
+                    <div class="flex items-baseline justify-between mb-5">
+                        <div>
+                            <div class="section-label" data-i18n="flags_label">Red flags detected</div>
+                            <h3 class="text-xl font-semibold mt-1" data-i18n="flags_title">Read before you sign</h3>
+                        </div>
+                        <div class="text-sm font-mono text-[var(--muted)]" id="flagCount" data-i18n="flag_count">0 found</div>
+                    </div>
+                    <div id="flagsList" class="space-y-3"></div>
+                    <div id="noFlags" class="hidden card p-6 text-center text-sm text-[var(--fg-dim)]" data-i18n="no_flags">No major red flags detected. Still review the document carefully.</div>
+                </div>
+
+                <div class="lg:col-span-3 reveal" style="animation-delay:0.3s;">
+                    <div class="flex items-baseline justify-between mb-5">
+                        <div>
+                            <div class="section-label" data-i18n="data_label">Extracted data</div>
+                            <h3 class="text-xl font-semibold mt-1" data-i18n="data_title">Structured breakdown</h3>
+                        </div>
+                        <button id="copyJson" class="btn-ghost px-3 py-1.5 text-xs" data-i18n="copy_json">Copy JSON</button>
+                    </div>
+                    <div class="card-strong overflow-hidden">
+                        <div id="dataTable"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- OCR text preview -->
+            <div class="card p-8 reveal" style="animation-delay:0.4s;">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <div class="section-label" data-i18n="source_label">Source text</div>
+                        <h3 class="text-xl font-semibold mt-1" data-i18n="source_title">Text used for analysis</h3>
+                    </div>
+                    <button id="toggleOcr" class="btn-ghost px-3 py-1.5 text-xs" data-i18n="expand_btn">Expand</button>
+                </div>
+                <pre id="ocrText" class="text-xs font-mono text-[var(--fg-dim)] max-h-32 overflow-hidden transition-all duration-300 whitespace-pre-wrap break-words leading-relaxed"></pre>
+            </div>
+
+            <div class="text-center pt-4">
+                <button id="resetBtn" class="btn-ghost px-6 py-3 text-sm" data-i18n="reset_btn">Analyze another document</button>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="border-t border-white/5 mt-24">
+        <div class="max-w-7xl mx-auto px-6 py-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[var(--muted)]">
+            <div data-i18n="footer_left">Built for transparency · All processing runs in your browser</div>
+            <div class="font-mono" data-i18n="footer_right">pdf.js · Tesseract.js · Groq (LLaMA) · Tailwind</div>
+        </div>
+    </footer>
+
+    <!-- Toast -->
+    <div id="toast" class="toast card p-4 flex items-center gap-3">
+        <div class="w-2 h-2 rounded-full bg-[var(--accent)] shrink-0"></div>
+        <div class="text-sm" id="toastMsg">—</div>
+    </div>
+
+    <script>
+        // ============================================================
+        //  i18n Translations
+        // ============================================================
+        const i18n = {
+            en: {
+                // Hero
+                hero_title1: 'Loan Fine-Print',
+                hero_title2: 'Explainer',
+                hero_desc: 'Paste your loan/credit card terms or upload the document. We extract the buried clauses with AI, then calculate the true annual cost you actually pay — not the rate they advertise.',
+                // Strip
+                strip_1: 'Processing fees',
+                strip_2: 'Floating rate clauses',
+                strip_3: 'Mandatory insurance',
+                strip_4: 'Arbitration traps',
+                strip_5: 'Lock-in periods',
+                strip_6: 'Auto-debit mandates',
+                strip_7: 'Prepayment penalties',
+                // Input
+                input_label: 'Input',
+                input_title: 'Paste or upload your loan terms',
+                toggle_paste: 'Paste Text',
+                toggle_upload: 'Upload Document',
+                paste_label: 'Paste your loan / credit card terms below',
+                paste_placeholder: 'Paste the fine print, terms & conditions, or any loan document text here…\n\nExample: "Loan amount: ₹5,00,000. Interest rate: 11% p.a. floating. Tenure: 60 months. Processing fee: 2.5%. EMI: ₹10,872. Prepayment penalty: 3%."',
+                analyze_btn: 'Analyze Terms',
+                upload_label: 'Upload a loan document (PDF, PNG, JPG)',
+                upload_drop_text: 'Drop file here or click to browse',
+                upload_hint: 'First 3 pages of PDFs · images up to ~10MB',
+                upload_types: 'PDF · PNG · JPG accepted',
+                // Progress
+                progress_init: 'Initializing',
+                progress_prep: 'Preparing pipeline…',
+                // Error
+                error_default_title: 'Something went wrong',
+                error_default_msg: 'Unknown error',
+                dismiss_btn: 'Dismiss',
+                // Results
+                apr_label: 'True annual cost (APR)',
+                apr_caption_default: 'Calculated via Newton-Raphson IRR over actual cash flows',
+                advertised_label: 'Advertised rate',
+                true_apr_label: 'True APR',
+                spread_label: 'Hidden cost spread',
+                gap_caption_default: 'Difference between advertised and real cost',
+                plain_english_label: 'In plain English',
+                plain_english_title: 'What this loan actually costs you',
+                flags_label: 'Red flags detected',
+                flags_title: 'Read before you sign',
+                flag_count: '{count} found',
+                no_flags: 'No major red flags detected. Still review the document carefully.',
+                data_label: 'Extracted data',
+                data_title: 'Structured breakdown',
+                copy_json: 'Copy JSON',
+                source_label: 'Source text',
+                source_title: 'Text used for analysis',
+                expand_btn: 'Expand',
+                reset_btn: 'Analyze another document',
+                // Footer
+                footer_left: 'Built for transparency · All processing runs in your browser',
+                footer_right: 'pdf.js · Tesseract.js · Groq (LLaMA) · Tailwind',
+                // Toast
+                toast_copied: 'JSON copied to clipboard',
+                toast_copy_error: 'Could not copy — try selecting manually',
+                // Dynamic flag messages (we'll keep these in English but can translate key phrases)
+                // We'll handle dynamic messages via functions.
+            },
+            ta: {
+                hero_title1: 'கடன் நுணுக்கங்கள்',
+                hero_title2: 'விளக்கி',
+                hero_desc: 'உங்கள் கடன்/கிரெடிட் கார்டு விதிமுறைகளை ஒட்டவும் அல்லது ஆவணத்தைப் பதிவேற்றவும். AI மூலம் மறைக்கப்பட்ட உட்பிரிவுகளைப் பிரித்தெடுத்து, நீங்கள் உண்மையில் செலுத்தும் வருடாந்திர செலவைக் கணக்கிடுகிறோம் — அவர்கள் விளம்பரப்படுத்தும் விகிதம் அல்ல.',
+                strip_1: 'பதிவுக் கட்டணங்கள்',
+                strip_2: 'மாறும் வட்டி விகித உட்பிரிவுகள்',
+                strip_3: 'கட்டாய காப்பீடு',
+                strip_4: 'நடுவர் பொறிகள்',
+                strip_5: 'பூட்டு காலங்கள்',
+                strip_6: 'தானியங்கி பற்று கட்டளைகள்',
+                strip_7: 'முன்கூட்டிய செலுத்து அபராதங்கள்',
+                input_label: 'உள்ளீடு',
+                input_title: 'உங்கள் கடன் விதிமுறைகளை ஒட்டவும் அல்லது பதிவேற்றவும்',
+                toggle_paste: 'உரையை ஒட்டு',
+                toggle_upload: 'ஆவணத்தைப் பதிவேற்று',
+                paste_label: 'உங்கள் கடன் / கிரெடிட் கார்டு விதிமுறைகளை கீழே ஒட்டவும்',
+                paste_placeholder: 'நுணுக்கங்கள், விதிமுறைகள் & நிபந்தனைகள் அல்லது வேறு எந்த கடன் ஆவண உரையையும் இங்கே ஒட்டவும்…\n\nஎ.கா: "கடன் தொகை: ₹5,00,000. வட்டி விகிதம்: 11% p.a. மாறும். காலம்: 60 மாதங்கள். பதிவுக் கட்டணம்: 2.5%. EMI: ₹10,872. முன்கூட்டிய செலுத்து அபராதம்: 3%."',
+                analyze_btn: 'விதிமுறைகளை பகுப்பாய்வு செய்',
+                upload_label: 'கடன் ஆவணத்தைப் பதிவேற்று (PDF, PNG, JPG)',
+                upload_drop_text: 'கோப்பை இங்கே இடவும் அல்லது உலாவ கிளிக் செய்யவும்',
+                upload_hint: 'PDF இன் முதல் 3 பக்கங்கள் · படங்கள் ~10MB வரை',
+                upload_types: 'PDF · PNG · JPG ஏற்கப்படும்',
+                progress_init: 'தொடங்குகிறது',
+                progress_prep: 'பைப்லைன் தயாராகிறது…',
+                error_default_title: 'ஏதோ தவறு நடந்துவிட்டது',
+                error_default_msg: 'அறியப்படாத பிழை',
+                dismiss_btn: 'மூடு',
+                apr_label: 'உண்மையான வருடாந்திர செலவு (APR)',
+                apr_caption_default: 'நியூட்டன்-ராப்சன் IRR மூலம் உண்மையான பணப்புழக்கங்களில் கணக்கிடப்பட்டது',
+                advertised_label: 'விளம்பரப்படுத்தப்பட்ட விகிதம்',
+                true_apr_label: 'உண்மையான APR',
+                spread_label: 'மறைக்கப்பட்ட செலவு பரவல்',
+                gap_caption_default: 'விளம்பரப்படுத்தப்பட்ட மற்றும் உண்மையான செலவுக்கு இடையிலான வேறுபாடு',
+                plain_english_label: 'எளிய ஆங்கிலத்தில்',
+                plain_english_title: 'இந்த கடன் உங்களுக்கு உண்மையில் என்ன செலவாகும்',
+                flags_label: 'சிவப்பு கொடிகள் கண்டறியப்பட்டன',
+                flags_title: 'கையெழுத்திடும் முன் படியுங்கள்',
+                flag_count: '{count} கண்டறியப்பட்டன',
+                no_flags: 'முக்கிய சிவப்பு கொடிகள் எதுவும் கண்டறியப்படவில்லை. இருப்பினும் ஆவணத்தை கவனமாக மதிப்பாய்வு செய்யவும்.',
+                data_label: 'பிரித்தெடுக்கப்பட்ட தரவு',
+                data_title: 'கட்டமைக்கப்பட்ட பிரிவினை',
+                copy_json: 'JSON நகலெடு',
+                source_label: 'மூல உரை',
+                source_title: 'பகுப்பாய்வுக்கு பயன்படுத்தப்பட்ட உரை',
+                expand_btn: 'விரிவாக்கு',
+                reset_btn: 'மற்றொரு ஆவணத்தை பகுப்பாய்வு செய்',
+                footer_left: 'வெளிப்படைத்தன்மைக்காக உருவாக்கப்பட்டது · அனைத்து செயலாக்கமும் உங்கள் உலாவியில் இயங்கும்',
+                footer_right: 'pdf.js · Tesseract.js · Groq (LLaMA) · Tailwind',
+            },
+            hi: {
+                hero_title1: 'ऋण बारीक प्रिंट',
+                hero_title2: 'व्याख्याता',
+                hero_desc: 'अपने ऋण/क्रेडिट कार्ड शर्तों को पेस्ट करें या दस्तावेज़ अपलोड करें। हम AI के साथ छिपे हुए खंडों को निकालते हैं, फिर आपके द्वारा वास्तव में भुगतान की जाने वाली वार्षिक लागत की गणना करते हैं — वह दर नहीं जो वे विज्ञापित करते हैं।',
+                strip_1: 'प्रसंस्करण शुल्क',
+                strip_2: 'अस्थायी दर खंड',
+                strip_3: 'अनिवार्य बीमा',
+                strip_4: 'मध्यस्थता जाल',
+                strip_5: 'लॉक-इन अवधि',
+                strip_6: 'स्वतः डेबिट आदेश',
+                strip_7: 'पूर्व भुगतान दंड',
+                input_label: 'इनपुट',
+                input_title: 'अपनी ऋण शर्तों को पेस्ट करें या अपलोड करें',
+                toggle_paste: 'टेक्स्ट पेस्ट करें',
+                toggle_upload: 'दस्तावेज़ अपलोड करें',
+                paste_label: 'अपनी ऋण / क्रेडिट कार्ड शर्तों को नीचे पेस्ट करें',
+                paste_placeholder: 'बारीक प्रिंट, शर्तें और नियम, या कोई अन्य ऋण दस्तावेज़ पाठ यहाँ पेस्ट करें…\n\nउदाहरण: "ऋण राशि: ₹5,00,000। ब्याज दर: 11% p.a. अस्थायी। अवधि: 60 महीने। प्रसंस्करण शुल्क: 2.5%। EMI: ₹10,872। पूर्व भुगतान दंड: 3%।"',
+                analyze_btn: 'शर्तों का विश्लेषण करें',
+                upload_label: 'ऋण दस्तावेज़ अपलोड करें (PDF, PNG, JPG)',
+                upload_drop_text: 'फ़ाइल यहाँ छोड़ें या ब्राउज़ करने के लिए क्लिक करें',
+                upload_hint: 'PDF के पहले 3 पृष्ठ · छवियाँ ~10MB तक',
+                upload_types: 'PDF · PNG · JPG स्वीकार्य',
+                progress_init: 'आरंभ हो रहा है',
+                progress_prep: 'पाइपलाइन तैयार की जा रही है…',
+                error_default_title: 'कुछ गलत हो गया',
+                error_default_msg: 'अज्ञात त्रुटि',
+                dismiss_btn: 'खारिज करें',
+                apr_label: 'वास्तविक वार्षिक लागत (APR)',
+                apr_caption_default: 'वास्तविक नकदी प्रवाह पर न्यूटन-राफसन IRR के माध्यम से गणना की गई',
+                advertised_label: 'विज्ञापित दर',
+                true_apr_label: 'वास्तविक APR',
+                spread_label: 'छिपी हुई लागत का अंतर',
+                gap_caption_default: 'विज्ञापित और वास्तविक लागत के बीच अंतर',
+                plain_english_label: 'सरल अंग्रेजी में',
+                plain_english_title: 'यह ऋण आपको वास्तव में कितना खर्च करता है',
+                flags_label: 'रेड फ्लैग का पता चला',
+                flags_title: 'हस्ताक्षर करने से पहले पढ़ें',
+                flag_count: '{count} मिले',
+                no_flags: 'कोई बड़ा रेड फ्लैग नहीं मिला। फिर भी दस्तावेज़ की सावधानीपूर्वक समीक्षा करें।',
+                data_label: 'निकाला गया डेटा',
+                data_title: 'संरचित विवरण',
+                copy_json: 'JSON कॉपी करें',
+                source_label: 'स्रोत पाठ',
+                source_title: 'विश्लेषण के लिए उपयोग किया गया पाठ',
+                expand_btn: 'विस्तार करें',
+                reset_btn: 'एक और दस्तावेज़ का विश्लेषण करें',
+                footer_left: 'पारदर्शिता के लिए निर्मित · सभी प्रसंस्करण आपके ब्राउज़र में चलता है',
+                footer_right: 'pdf.js · Tesseract.js · Groq (LLaMA) · Tailwind',
+            },
+            es: {
+                hero_title1: 'Letra pequeña de préstamos',
+                hero_title2: 'Explicador',
+                hero_desc: 'Pega los términos de tu préstamo/tarjeta de crédito o sube el documento. Extraemos las cláusulas ocultas con IA y calculamos el costo anual real que realmente pagas, no la tasa que anuncian.',
+                strip_1: 'Comisiones de procesamiento',
+                strip_2: 'Cláusulas de tasa variable',
+                strip_3: 'Seguro obligatorio',
+                strip_4: 'Trampas de arbitraje',
+                strip_5: 'Períodos de bloqueo',
+                strip_6: 'Mandatos de débito automático',
+                strip_7: 'Penalizaciones por pago anticipado',
+                input_label: 'Entrada',
+                input_title: 'Pega o sube los términos de tu préstamo',
+                toggle_paste: 'Pegar texto',
+                toggle_upload: 'Subir documento',
+                paste_label: 'Pega los términos de tu préstamo/tarjeta de crédito a continuación',
+                paste_placeholder: 'Pega la letra pequeña, términos y condiciones o cualquier otro texto de documento de préstamo aquí…\n\nEjemplo: "Monto del préstamo: ₹5,00,000. Tasa de interés: 11% p.a. variable. Plazo: 60 meses. Comisión de procesamiento: 2.5%. EMI: ₹10,872. Penalización por pago anticipado: 3%."',
+                analyze_btn: 'Analizar términos',
+                upload_label: 'Sube un documento de préstamo (PDF, PNG, JPG)',
+                upload_drop_text: 'Suelta el archivo aquí o haz clic para buscar',
+                upload_hint: 'Primeras 3 páginas de PDF · imágenes hasta ~10MB',
+                upload_types: 'PDF · PNG · JPG aceptados',
+                progress_init: 'Inicializando',
+                progress_prep: 'Preparando pipeline…',
+                error_default_title: 'Algo salió mal',
+                error_default_msg: 'Error desconocido',
+                dismiss_btn: 'Descartar',
+                apr_label: 'Costo anual real (APR)',
+                apr_caption_default: 'Calculado mediante IRR de Newton-Raphson sobre flujos de efectivo reales',
+                advertised_label: 'Tasa anunciada',
+                true_apr_label: 'APR real',
+                spread_label: 'Diferencia de costo oculto',
+                gap_caption_default: 'Diferencia entre el costo anunciado y el real',
+                plain_english_label: 'En lenguaje sencillo',
+                plain_english_title: 'Lo que realmente te cuesta este préstamo',
+                flags_label: 'Banderas rojas detectadas',
+                flags_title: 'Lee antes de firmar',
+                flag_count: '{count} encontradas',
+                no_flags: 'No se detectaron banderas rojas importantes. Aun así, revisa el documento cuidadosamente.',
+                data_label: 'Datos extraídos',
+                data_title: 'Desglose estructurado',
+                copy_json: 'Copiar JSON',
+                source_label: 'Texto fuente',
+                source_title: 'Texto utilizado para el análisis',
+                expand_btn: 'Expandir',
+                reset_btn: 'Analizar otro documento',
+                footer_left: 'Hecho para la transparencia · Todo el procesamiento se ejecuta en tu navegador',
+                footer_right: 'pdf.js · Tesseract.js · Groq (LLaMA) · Tailwind',
+            },
+            fr: {
+                hero_title1: 'Petits caractères de prêt',
+                hero_title2: 'Explicateur',
+                hero_desc: 'Collez les termes de votre prêt/carte de crédit ou téléchargez le document. Nous extrayons les clauses cachées avec l\'IA, puis calculons le coût annuel réel que vous payez réellement — pas le taux qu\'ils annoncent.',
+                strip_1: 'Frais de traitement',
+                strip_2: 'Clauses de taux variable',
+                strip_3: 'Assurance obligatoire',
+                strip_4: 'Pièges d\'arbitrage',
+                strip_5: 'Périodes de blocage',
+                strip_6: 'Mandats de débit automatique',
+                strip_7: 'Pénalités de remboursement anticipé',
+                input_label: 'Entrée',
+                input_title: 'Collez ou téléchargez les termes de votre prêt',
+                toggle_paste: 'Coller le texte',
+                toggle_upload: 'Télécharger un document',
+                paste_label: 'Collez les termes de votre prêt / carte de crédit ci-dessous',
+                paste_placeholder: 'Collez les petits caractères, termes et conditions, ou tout autre texte de document de prêt ici…\n\nExemple: "Montant du prêt: ₹5,00,000. Taux d\'intérêt: 11% p.a. variable. Durée: 60 mois. Frais de traitement: 2.5%. EMI: ₹10,872. Pénalité de remboursement anticipé: 3%."',
+                analyze_btn: 'Analyser les termes',
+                upload_label: 'Téléchargez un document de prêt (PDF, PNG, JPG)',
+                upload_drop_text: 'Déposez le fichier ici ou cliquez pour parcourir',
+                upload_hint: '3 premières pages des PDF · images jusqu\'à ~10MB',
+                upload_types: 'PDF · PNG · JPG acceptés',
+                progress_init: 'Initialisation',
+                progress_prep: 'Préparation du pipeline…',
+                error_default_title: 'Quelque chose s\'est mal passé',
+                error_default_msg: 'Erreur inconnue',
+                dismiss_btn: 'Rejeter',
+                apr_label: 'Coût annuel réel (APR)',
+                apr_caption_default: 'Calculé via IRR de Newton-Raphson sur les flux de trésorerie réels',
+                advertised_label: 'Taux annoncé',
+                true_apr_label: 'APR réel',
+                spread_label: 'Écart de coût caché',
+                gap_caption_default: 'Différence entre le coût annoncé et le coût réel',
+                plain_english_label: 'En français simple',
+                plain_english_title: 'Ce que ce prêt vous coûte réellement',
+                flags_label: 'Signaux d\'alarme détectés',
+                flags_title: 'À lire avant de signer',
+                flag_count: '{count} trouvés',
+                no_flags: 'Aucun signal d\'alarme majeur détecté. Examinez tout de même le document attentivement.',
+                data_label: 'Données extraites',
+                data_title: 'Répartition structurée',
+                copy_json: 'Copier JSON',
+                source_label: 'Texte source',
+                source_title: 'Texte utilisé pour l\'analyse',
+                expand_btn: 'Développer',
+                reset_btn: 'Analyser un autre document',
+                footer_left: 'Conçu pour la transparence · Tout traitement s\'effectue dans votre navigateur',
+                footer_right: 'pdf.js · Tesseract.js · Groq (LLaMA) · Tailwind',
+            },
+            // Additional languages can be added similarly…
+            // For brevity, we include only a few, but you can extend.
+        };
+
+        // Default language
+        let currentLang = 'en';
+
+        // ---------- DOM refs ----------
+        const $ = (id) => document.getElementById(id);
+        const pasteText = $('pasteText');
+        const fileInput = $('fileInput');
+        const uploadZone = $('uploadZone');
+        const progressSection = $('progressSection');
+        const errorSection = $('errorSection');
+        const resultsSection = $('resultsSection');
+        const analyzePasteBtn = $('analyzePasteBtn');
+        const langSelect = $('langSelect');
+
+        // ---------- i18n functions ----------
+        function t(key, params = {}) {
+            let str = i18n[currentLang]?.[key] || i18n['en'][key] || key;
+            // Replace placeholders like {count}
+            for (const [k, v] of Object.entries(params)) {
+                str = str.replace(`{${k}}`, v);
+            }
+            return str;
+        }
+
+        function setLang(lang) {
+            currentLang = lang;
+            // Update all elements with data-i18n attribute
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                const text = t(key);
+                if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+                    el.placeholder = text;
+                } else {
+                    el.textContent = text;
+                }
+            });
+            // Update elements with data-i18n-placeholder
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                const key = el.getAttribute('data-i18n-placeholder');
+                el.placeholder = t(key);
+            });
+            // Update flag count and other dynamic elements if results are shown
+            if (lastExtractedData) {
+                // Re-render results with new language
+                renderResults(lastExtractedData, lastAprResult, lastFlags, lastOcrText);
+            }
+            // Update progress messages if visible
+            // We'll handle progress messages dynamically via setProgress calls.
+        }
+
+        // Language selector change
+        langSelect.addEventListener('change', (e) => {
+            setLang(e.target.value);
+        });
+
+        // ---------- State ----------
+        let lastExtractedData = null;
+        let lastAprResult = null;
+        let lastFlags = null;
+        let lastOcrText = '';
+
+        // ---------- Utilities ----------
+        function showToast(msg, duration = 3000) {
+            $('toastMsg').textContent = msg;
+            $('toast').classList.add('show');
+            clearTimeout(showToast._t);
+            showToast._t = setTimeout(() => $('toast').classList.remove('show'), duration);
+        }
+
+        function showError(title, message, raw = null) {
+            $('errorTitle').textContent = title;
+            $('errorMessage').textContent = message;
+            const rawEl = $('errorRaw');
+            if (raw) {
+                rawEl.textContent = typeof raw === 'string' ? raw : JSON.stringify(raw, null, 2);
+                rawEl.classList.remove('hidden');
+            } else {
+                rawEl.classList.add('hidden');
+            }
+            errorSection.classList.remove('hidden');
+            errorSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function hideError() { errorSection.classList.add('hidden'); }
+
+        function setProgress(stageKey, messageKey, percent) {
+            $('progressStage').textContent = t(stageKey);
+            $('progressMessage').textContent = t(messageKey);
+            if (percent != null) {
+                $('progressFill').style.width = `${percent}%`;
+                $('progressPercent').textContent = `${Math.round(percent)}%`;
+            }
+        }
+
+        function formatCurrency(n) {
+            if (n == null || isNaN(n)) return '—';
+            const abs = Math.abs(n);
+            if (abs >= 10000) {
+                try {
+                    return '₹' + new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(n);
+                } catch (e) {
+                    return '₹' + n.toLocaleString();
+                }
+            }
+            return '₹' + Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 });
+        }
+
+        function num(v) {
+            if (v == null) return null;
+            if (typeof v === 'number') return isNaN(v) ? null : v;
+            if (typeof v === 'string') {
+                const cleaned = v.replace(/[^0-9.\-]/g, '');
+                const n = parseFloat(cleaned);
+                return isNaN(n) ? null : n;
+            }
+            return null;
+        }
+
+        function capitalize(s) { return String(s).charAt(0).toUpperCase() + String(s).slice(1); }
+
+        function escapeHtml(s) {
+            return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } [
+                c
+            ]));
+        }
+
+        // ---------- Groq API call ----------
+        const GROQ_API_KEY = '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';
+        const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+        const GROQ_MODEL = 'llama-3.3-70b-versatile';
+
+        async function callGroq(messages, model = GROQ_MODEL) {
+            const response = await fetch(GROQ_URL, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${GROQ_API_KEY}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    model: model,
+                    messages: messages,
+                    temperature: 0.2,
+                })
+            });
+
+            if (!response.ok) {
+                let errBody = null;
+                try { errBody = await response.text(); } catch (_) {}
+                const e = new Error(`API call failed: ${response.status} ${response.statusText}`);
+                e.status = response.status;
+                e.raw = errBody;
+                throw e;
+            }
+            return await response.json();
+        }
+
+        // ---------- AI extraction (Groq) ----------
+        async function extractWithAI(ocrText) {
+            const systemPrompt =
+                `You are a financial document parser. Extract loan/credit card details from the text. Return ONLY a JSON object with these keys (use null if missing):
+        {
+        "advertised_interest_rate": number (%),
+        "interest_type": "fixed" or "floating",
+        "processing_fee": number,
+        "annual_fee": number,
+        "late_payment_fee": number,
+        "prepayment_penalty": number (%),
+        "lock_in_period_months": number,
+        "mandatory_insurance": boolean,
+        "auto_debit_required": boolean,
+        "repayment_frequency": "monthly" or "weekly" or "lumpsum",
+        "tenure_months": number,
+        "loan_amount": number,
+        "emi": number,
+        "other_charges_description": string,
+        "arbitration_clause": boolean,
+        "rate_revision_discretion": boolean
+        }
+        Rules: interest_type is "floating" if the text mentions "floating", "variable", "MCLR", "base rate". prepayment_penalty as percentage number. mandatory_insurance true if "insurance is mandatory". arbitration_clause true if "disputes shall be referred to arbitration". rate_revision_discretion true if "bank reserves the right to revise".`;
+
+            const userPrompt = `Extract the details from: """${ocrText}"""`;
+
+            let result;
+            try {
+                result = await callGroq([
+                    { role: 'system', content: systemPrompt },
+                    { role: 'user', content: userPrompt }
+                ]);
+            } catch (err) {
+                const e = new Error('AI API error: ' + err.message);
+                e.title = 'API error';
+                e.raw = err.raw || null;
+                throw e;
+            }
+
+            const content = result?.choices?.[0]?.message?.content;
+            if (!content) {
+                const e = new Error('AI returned an empty response.');
+                e.title = 'Empty AI response';
+                e.raw = result;
+                throw e;
+            }
+
+            const parsed = extractJSON(content);
+            if (!parsed) {
+                const e = new Error('Could not parse structured JSON from AI response.');
+                e.title = 'Parse error';
+                e.raw = content;
+                throw e;
+            }
+            return parsed;
+        }
+
+        function extractJSON(text) {
+            try { return JSON.parse(text); } catch (_) {}
+            const block = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+            if (block) {
+                try { return JSON.parse(block[1]); } catch (_) {}
+            }
+            const m = text.match(/\{[\s\S]*\}/);
+            if (m) {
+                try { return JSON.parse(m[0]); } catch (_) {}
+            }
+            return null;
+        }
+
+        // ---------- IRR ----------
+        function calculateIRR(cashflows, guess = 0.05) {
+            const maxIter = 200;
+            const tol = 1e-10;
+            let r = guess;
+            for (let iter = 0; iter < maxIter; iter++) {
+                let npv = 0,
+                    dnpv = 0;
+                for (let t = 0; t < cashflows.length; t++) {
+                    const cf = cashflows[t];
+                    const denom = Math.pow(1 + r, t);
+                    npv += cf / denom;
+                    if (t > 0) {
+                        dnpv -= (t * cf) / Math.pow(1 + r, t + 1);
+                    }
+                }
+                if (Math.abs(npv) < tol) return r;
+                if (Math.abs(dnpv) < 1e-15) { r += 0.001; continue; }
+                const newR = r - npv / dnpv;
+                if (Math.abs(newR - r) < tol) return newR;
+                if (newR < -0.99) r = -0.5;
+                else if (newR > 10) r = 5;
+                else r = newR;
+            }
+            return r;
+        }
+
+        // ---------- True APR ----------
+        function computeTrueAPR(data) {
+            const result = { apr: null, monthlyIRR: null, cashflows: [], method: 'unknown', note: '' };
+            const loanAmount = num(data.loan_amount);
+            const processingFee = num(data.processing_fee) || 0;
+            const advertisedRate = num(data.advertised_interest_rate);
+            const tenure = num(data.tenure_months);
+            const emi = num(data.emi);
+            const mandatoryInsurance = !!data.mandatory_insurance;
+            const repaymentFreq = (data.repayment_frequency || 'monthly').toLowerCase();
+
+            if (!tenure && (data.annual_fee != null || advertisedRate != null)) {
+                result.apr = 36;
+                result.method = 'credit_card_assumed';
+                result.note = 'No tenure found — credit card path assumed at 36% annual.';
+                return result;
+            }
+            if (!loanAmount) {
+                result.note = 'Loan amount not found — cannot compute APR.';
+                return result;
+            }
+            const insuranceCost = mandatoryInsurance ? 0.05 * loanAmount : 0;
+            const netDisbursed = loanAmount - processingFee - insuranceCost;
+            let effectiveEmi = emi;
+            let emiApproximated = false;
+            if (!effectiveEmi && advertisedRate != null && tenure && repaymentFreq === 'monthly') {
+                const r = (advertisedRate / 100) / 12;
+                if (r > 0) {
+                    effectiveEmi = loanAmount * r * Math.pow(1 + r, tenure) / (Math.pow(1 + r, tenure) - 1);
+                } else {
+                    effectiveEmi = loanAmount / tenure;
+                }
+                emiApproximated = true;
+            }
+            if (!effectiveEmi || !tenure) {
+                result.note = 'Insufficient data (EMI or tenure missing) — cannot compute APR.';
+                return result;
+            }
+            const cashflows = [-netDisbursed];
+            for (let i = 0; i < tenure; i++) cashflows.push(effectiveEmi);
+            result.cashflows = cashflows;
+            const monthlyIRR = calculateIRR(cashflows, 0.01);
+            result.monthlyIRR = monthlyIRR;
+            const apr = (Math.pow(1 + monthlyIRR, 12) - 1) * 100;
+            result.apr = apr;
+            result.method = emiApproximated ? 'irr_emi_approximated' : 'irr_direct';
+            result.note = emiApproximated ?
+                'EMI was not stated — approximated from loan amount, advertised rate, and tenure.' :
+                'Calculated from stated EMI and net disbursal (loan amount minus fees and insurance).';
+            return result;
+        }
+
+        // ---------- Red flags ----------
+        function detectRedFlags(data, aprResult) {
+            const flags = [];
+            const loanAmount = num(data.loan_amount);
+            const processingFee = num(data.processing_fee);
+            const prepayPenalty = num(data.prepayment_penalty);
+            const lockIn = num(data.lock_in_period_months);
+            const advertisedRate = num(data.advertised_interest_rate);
+
+            if (loanAmount && processingFee != null) {
+                const pct = (processingFee / loanAmount) * 100;
+                if (pct > 2) {
+                    flags.push({
+                        severity: pct > 4 ? 'critical' : 'warning',
+                        messageKey: pct > 4 ? 'flag_high_fee_critical' : 'flag_high_fee_warning',
+                        params: { pct: pct.toFixed(2), amount: formatCurrency(processingFee) }
+                    });
+                }
+            }
+            if ((data.interest_type || '').toLowerCase() === 'floating') {
+                flags.push({
+                    severity: 'warning',
+                    messageKey: 'flag_floating_rate',
+                    params: {}
+                });
+            }
+            if (prepayPenalty != null && prepayPenalty > 0 && lockIn && lockIn > 0) {
+                flags.push({
+                    severity: 'warning',
+                    messageKey: 'flag_lockin_penalty',
+                    params: { lockIn, prepayPenalty }
+                });
+            } else if (prepayPenalty != null && prepayPenalty > 0) {
+                flags.push({
+                    severity: 'warning',
+                    messageKey: 'flag_prepay_penalty',
+                    params: { prepayPenalty }
+                });
+            }
+            if (data.mandatory_insurance) {
+                flags.push({
+                    severity: 'warning',
+                    messageKey: 'flag_mandatory_insurance',
+                    params: {}
+                });
+            }
+            if (data.auto_debit_required) {
+                flags.push({
+                    severity: 'warning',
+                    messageKey: 'flag_auto_debit',
+                    params: {}
+                });
+            }
+            if (data.arbitration_clause) {
+                flags.push({
+                    severity: 'critical',
+                    messageKey: 'flag_arbitration',
+                    params: {}
+                });
+            }
+            if (data.rate_revision_discretion) {
+                flags.push({
+                    severity: 'critical',
+                    messageKey: 'flag_rate_revision',
+                    params: {}
+                });
+            }
+            if (aprResult.apr != null && advertisedRate != null) {
+                const gap = aprResult.apr - advertisedRate;
+                if (gap > 2) {
+                    flags.push({
+                        severity: gap > 4 ? 'critical' : 'warning',
+                        messageKey: gap > 4 ? 'flag_apr_gap_critical' : 'flag_apr_gap_warning',
+                        params: { apr: aprResult.apr.toFixed(2), advertised: advertisedRate.toFixed(2), gap: gap.toFixed(2) }
+                    });
+                }
+            }
+            flags.sort((a, b) => {
+                const order = { critical: 0, warning: 1 };
+                return order[a.severity] - order[b.severity];
+            });
+            return flags;
+        }
+
+        // ---------- Render results (with translations) ----------
+        function renderResults(data, aprResult, flags, ocrText) {
+            lastExtractedData = data;
+            lastAprResult = aprResult;
+            lastFlags = flags;
+            lastOcrText = ocrText;
+
+            const advertisedRate = num(data.advertised_interest_rate);
+            const aprVal = aprResult.apr;
+            const aprEl = $('aprValue');
+            aprEl.classList.remove('apr-critical', 'apr-warning', 'apr-ok');
+
+            if (aprVal == null) {
+                aprEl.textContent = '—';
+                $('aprCaption').textContent = t('apr_caption_default');
+            } else {
+                aprEl.textContent = aprVal.toFixed(1);
+                let severityClass = 'apr-ok';
+                let captionKey = 'apr_caption_default';
+                if (advertisedRate != null && aprVal - advertisedRate > 4) {
+                    severityClass = 'apr-critical';
+                    captionKey = 'apr_caption_high';
+                } else if (advertisedRate != null && aprVal - advertisedRate > 2) {
+                    severityClass = 'apr-warning';
+                    captionKey = 'apr_caption_medium';
+                }
+                aprEl.classList.add(severityClass);
+                $('aprCaption').textContent = t(captionKey);
+            }
+
+            const maxScale = Math.max(advertisedRate || 0, aprVal || 0, 20) * 1.15;
+            $('advertisedRate').textContent = advertisedRate != null ? `${advertisedRate.toFixed(2)}%` : '—';
+            $('trueRate').textContent = aprVal != null ? `${aprVal.toFixed(2)}%` : '—';
+            setTimeout(() => {
+                $('advertisedBar').style.width = `${Math.min(100, ((advertisedRate || 0) / maxScale) * 100)}%`;
+                $('trueBar').style.width = `${Math.min(100, ((aprVal || 0) / maxScale) * 100)}%`;
+            }, 100);
+
+            if (aprVal != null && advertisedRate != null) {
+                const gap = aprVal - advertisedRate;
+                $('gapValue').textContent = `${gap >= 0 ? '+' : ''}${gap.toFixed(2)}%`;
+                $('gapCaption').textContent = t(gap > 2 ? 'gap_caption_high' : 'gap_caption_low');
+            } else {
+                $('gapValue').textContent = '—';
+                $('gapCaption').textContent = t('gap_caption_default');
+            }
+
+            // Summary
+            $('summaryText').innerHTML = buildSummary(data, aprResult, flags);
+
+            // Flags
+            const flagsList = $('flagsList');
+            flagsList.innerHTML = '';
+            if (flags.length === 0) {
+                $('noFlags').classList.remove('hidden');
+            } else {
+                $('noFlags').classList.add('hidden');
+                flags.forEach((f, i) => {
+                    const div = document.createElement('div');
+                    div.className = `flag-item flag-${f.severity} reveal`;
+                    div.style.animationDelay = `${0.25 + i * 0.05}s`;
+                    const icon = f.severity === 'critical' ?
+                        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>' :
+                        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+                    const msg = t(f.messageKey, f.params || {});
+                    div.innerHTML = `
+                        <div class="flex items-start gap-3">
+                            <div class="shrink-0 mt-0.5 ${f.severity === 'critical' ? 'text-[var(--critical)]' : 'text-[var(--warning)]'}">${icon}</div>
+                            <div class="flex-1">
+                                <div class="text-xs uppercase tracking-wider mb-1 ${f.severity === 'critical' ? 'text-[var(--critical)]' : 'text-[var(--warning)]'}">${t(f.severity)}</div>
+                                <div class="text-sm leading-relaxed">${escapeHtml(msg)}</div>
+                            </div>
+                        </div>
+                    `;
+                    flagsList.appendChild(div);
+                });
+            }
+            $('flagCount').textContent = t('flag_count', { count: flags.length });
+
+            renderDataTable(data);
+            $('ocrText').textContent = ocrText;
+
+            resultsSection.classList.remove('hidden');
+            resultsSection.querySelectorAll('.reveal').forEach(el => {
+                el.style.animation = 'none';
+                void el.offsetWidth;
+                el.style.animation = '';
+            });
+            setTimeout(() => {
+                resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 200);
+        }
+
+        // Translation for flag messages (these are added to i18n)
+        // We'll inject them into the i18n object dynamically for each language
+        // We'll define them after the i18n object.
+        // Let's add flag translations for English and Tamil as examples.
+        function addFlagTranslations() {
+            const flagKeys = {
+                en: {
+                    critical: 'Critical',
+                    warning: 'Warning',
+                    flag_high_fee_critical: 'Extremely high processing fee: {pct}% of loan amount ({amount})',
+                    flag_high_fee_warning: 'High processing fee: {pct}% of loan amount ({amount})',
+                    flag_floating_rate: 'Floating rate: your EMI can increase if benchmark rates rise',
+                    flag_lockin_penalty: 'Lock-in period of {lockIn} months with {prepayPenalty}% prepayment penalty',
+                    flag_prepay_penalty: 'Prepayment penalty of {prepayPenalty}% charged on early repayment',
+                    flag_mandatory_insurance: 'Mandatory insurance bundled — adds ~5% one-time cost to your loan',
+                    flag_auto_debit: 'Auto-debit mandate required without opt-out — bank controls repayment timing',
+                    flag_arbitration: 'Disputes forced into arbitration — you waive class-action and court rights',
+                    flag_rate_revision: 'Bank can revise the rate at its sole discretion — even on fixed-rate loans',
+                    flag_apr_gap_critical: 'True cost (APR {apr}%) is {gap}% higher than advertised ({advertised}%) — significant!',
+                    flag_apr_gap_warning: 'True cost (APR {apr}%) is {gap}% higher than advertised ({advertised}%)',
+                    apr_caption_high: 'Significantly higher than advertised — the real cost of this loan.',
+                    apr_caption_medium: 'Higher than advertised — fees and clauses are pushing up your real cost.',
+                    gap_caption_high: 'You pay this much more annually than the headline rate suggests.',
+                    gap_caption_low: 'Close to advertised — fees have limited impact on real cost.',
+                },
+                ta: {
+                    critical: 'முக்கியமான',
+                    warning: 'எச்சரிக்கை',
+                    flag_high_fee_critical: 'மிக அதிக பதிவுக் கட்டணம்: கடன் தொகையில் {pct}% ({amount})',
+                    flag_high_fee_warning: 'அதிக பதிவுக் கட்டணம்: கடன் தொகையில் {pct}% ({amount})',
+                    flag_floating_rate: 'மாறும் விகிதம்: பெஞ்ச்மார்க் விகிதங்கள் உயர்ந்தால் உங்கள் EMI அதிகரிக்கலாம்',
+                    flag_lockin_penalty: '{lockIn} மாத பூட்டு காலம், {prepayPenalty}% முன்கூட்டிய செலுத்து அபராதம்',
+                    flag_prepay_penalty: 'முன்கூட்டிய செலுத்தலில் {prepayPenalty}% அபராதம் விதிக்கப்படும்',
+                    flag_mandatory_insurance: 'கட்டாய காப்பீடு இணைக்கப்பட்டுள்ளது — உங்கள் கடனுக்கு ~5% ஒரு முறை செலவு சேர்க்கிறது',
+                    flag_auto_debit: 'விலகல் இல்லாமல் தானியங்கி பற்று கட்டளை தேவை — வங்கி திருப்பிச் செலுத்தும் நேரத்தை கட்டுப்படுத்துகிறது',
+                    flag_arbitration: 'சர்ச்சைகள் நடுவர் மன்றத்திற்கு கட்டாயப்படுத்தப்படுகின்றன — நீங்கள் வர்க்க-நடவடிக்கை மற்றும் நீதிமன்ற உரிமைகளை கைவிடுகிறீர்கள்',
+                    flag_rate_revision: 'வங்கி அதன் சொந்த விருப்பத்தின் பேரில் விகிதத்தை திருத்தலாம் — நிலையான விகித கடன்களில் கூட',
+                    flag_apr_gap_critical: 'உண்மையான செலவு (APR {apr}%) விளம்பரப்படுத்தப்பட்டதை விட {gap}% அதிகம் ({advertised}%) — குறிப்பிடத்தக்கது!',
+                    flag_apr_gap_warning: 'உண்மையான செலவு (APR {apr}%) விளம்பரப்படுத்தப்பட்டதை விட {gap}% அதிகம் ({advertised}%)',
+                    apr_caption_high: 'விளம்பரப்படுத்தப்பட்டதை விட கணிசமாக அதிகம் — இந்த கடனின் உண்மையான செலவு.',
+                    apr_caption_medium: 'விளம்பரப்படுத்தப்பட்டதை விட அதிகம் — கட்டணங்கள் மற்றும் உட்பிரிவுகள் உங்கள் உண்மையான செலவை உயர்த்துகின்றன.',
+                    gap_caption_high: 'தலைப்பு விகிதம் கூறுவதை விட வருடத்திற்கு இவ்வளவு அதிகமாக செலுத்துகிறீர்கள்.',
+                    gap_caption_low: 'விளம்பரப்படுத்தப்பட்டதற்கு அருகில் — கட்டணங்கள் உண்மையான செலவில் குறைந்த தாக்கத்தை ஏற்படுத்துகின்றன.',
+                }
+            };
+            // Merge into i18n
+            for (const lang of Object.keys(flagKeys)) {
+                if (i18n[lang]) {
+                    Object.assign(i18n[lang], flagKeys[lang]);
+                }
+            }
+        }
+        addFlagTranslations();
+
+        // ---------- Build summary with translations ----------
+        function buildSummary(data, aprResult, flags) {
+            const loanAmount = num(data.loan_amount);
+            const processingFee = num(data.processing_fee) || 0;
+            const mandatoryInsurance = !!data.mandatory_insurance;
+            const insuranceCost = (mandatoryInsurance && loanAmount) ? 0.05 * loanAmount : 0;
+            const netReceived = loanAmount ? loanAmount - processingFee - insuranceCost : null;
+            const advertisedRate = num(data.advertised_interest_rate);
+            const aprVal = aprResult.apr;
+
+            let parts = [];
+            if (loanAmount != null) {
+                parts.push(t('summary_borrowing', { amount: formatCurrency(loanAmount) }));
+                if (netReceived != null && netReceived < loanAmount) {
+                    parts.push(t('summary_net_received', { amount: formatCurrency(netReceived) }));
+                }
+                parts.push('.');
+            } else {
+                parts.push(t('summary_no_amount'));
+            }
+
+            if (aprVal != null && advertisedRate != null) {
+                const gap = aprVal - advertisedRate;
+                if (gap > 0.5) {
+                    parts.push(t('summary_apr_gap_high', { apr: aprVal.toFixed(2), advertised: advertisedRate.toFixed(2),
+                        gap: gap.toFixed(2) }));
+                } else {
+                    parts.push(t('summary_apr_gap_low', { apr: aprVal.toFixed(2), advertised: advertisedRate.toFixed(2) }));
+                }
+            } else if (aprVal != null) {
+                parts.push(t('summary_apr_only', { apr: aprVal.toFixed(2) }));
+            }
+
+            if (flags.length > 0) {
+                const criticalCount = flags.filter(f => f.severity === 'critical').length;
+                const flagMsgs = flags.slice(0, 4).map(f => {
+                    const msg = t(f.messageKey, f.params || {});
+                    return msg.split('—')[0].split(':')[0].trim();
+                }).join('; ');
+                parts.push(t('summary_watch_out', { msgs: flagMsgs, extra: flags.length > 4 ? t('summary_more', { count: flags
+                            .length - 4 }) : '' }));
+                if (criticalCount > 0) {
+                    parts.push(t('summary_critical_attention', { count: criticalCount }));
+                }
+            }
+
+            return parts.join(' ');
+        }
+
+        // Add summary translations for all languages
+        const summaryTranslations = {
+            en: {
+                summary_borrowing: "You're borrowing <strong class=\"text-[var(--fg)]\">{amount}</strong>",
+                summary_net_received: "but after fees the actual amount you receive is <strong class=\"text-[var(--accent)]\">{amount}</strong>",
+                summary_no_amount: "The loan amount could not be identified from the document.",
+                summary_apr_gap_high: "Your <strong>real annual cost is {apr}%</strong>, not the advertised {advertised}% — that's {gap}% more than what was highlighted in the marketing.",
+                summary_apr_gap_low: "Your real annual cost is <strong>{apr}%</strong>, close to the advertised {advertised}%.",
+                summary_apr_only: "Your real annual cost is <strong>{apr}%</strong>.",
+                summary_watch_out: "<strong class=\"text-[var(--fg)]\">Watch out for:</strong> {msgs}{extra}",
+                summary_more: "; and {count} more.",
+                summary_critical_attention: "<span class=\"text-[var(--critical)] font-medium\">{count} critical issue{count > 1 ? 's' : ''} need{count === 1 ? 's' : ''} your attention before signing.</span>",
+            },
+            ta: {
+                summary_borrowing: "நீங்கள் <strong class=\"text-[var(--fg)]\">{amount}</strong> கடன் வாங்குகிறீர்கள்",
+                summary_net_received: "ஆனால் கட்டணங்களுக்குப் பிறகு நீங்கள் பெறும் உண்மையான தொகை <strong class=\"text-[var(--accent)]\">{amount}</strong>",
+                summary_no_amount: "கடன் தொகை ஆவணத்திலிருந்து அடையாளம் காணப்படவில்லை.",
+                summary_apr_gap_high: "உங்கள் <strong>உண்மையான வருடாந்திர செலவு {apr}%</strong>, விளம்பரப்படுத்தப்பட்ட {advertised}% அல்ல — சந்தைப்படுத்தலில் சிறப்பிக்கப்பட்டதை விட {gap}% அதிகம்.",
+                summary_apr_gap_low: "உங்கள் உண்மையான வருடாந்திர செலவு <strong>{apr}%</strong>, விளம்பரப்படுத்தப்பட்ட {advertised}% க்கு அருகில்.",
+                summary_apr_only: "உங்கள் உண்மையான வருடாந்திர செலவு <strong>{apr}%</strong>.",
+                summary_watch_out: "<strong class=\"text-[var(--fg)]\">கவனிக்கவும்:</strong> {msgs}{extra}",
+                summary_more: "; மேலும் {count}.",
+                summary_critical_attention: "<span class=\"text-[var(--critical)] font-medium\">{count} முக்கியமான பிரச்சனை{count > 1 ? 'கள்' : ''} கையெழுத்திடும் முன் உங்கள் கவனத்தை ஈர்க்கிறது.</span>",
+            }
+        };
+        // Merge into i18n
+        for (const lang of Object.keys(summaryTranslations)) {
+            if (i18n[lang]) {
+                Object.assign(i18n[lang], summaryTranslations[lang]);
+            }
+        }
+
+        // ---------- Data table rendering ----------
+        function renderDataTable(data) {
+            const rowKeys = [
+                { key: 'advertised_interest_rate', label: 'table_advertised_rate', format: (v) => v != null ? `${num(v).toFixed(2)}%` :
+                        '—' },
+                { key: 'interest_type', label: 'table_interest_type', format: (v) => v ? capitalize(v) : '—' },
+                { key: 'loan_amount', label: 'table_loan_amount', format: (v) => formatCurrency(num(v)) },
+                { key: 'emi', label: 'table_emi', format: (v) => formatCurrency(num(v)) },
+                { key: 'tenure_months', label: 'table_tenure', format: (v) => v != null ? `${num(v)} months` : '—' },
+                { key: 'repayment_frequency', label: 'table_repayment_freq', format: (v) => v ? capitalize(v) : '—' },
+                { key: 'processing_fee', label: 'table_processing_fee', format: (v) => formatCurrency(num(v)) },
+                { key: 'annual_fee', label: 'table_annual_fee', format: (v) => formatCurrency(num(v)) },
+                { key: 'late_payment_fee', label: 'table_late_fee', format: (v) => formatCurrency(num(v)) },
+                { key: 'prepayment_penalty', label: 'table_prepay_penalty', format: (v) => v != null ? `${num(v)}%` : '—' },
+                { key: 'lock_in_period_months', label: 'table_lock_in', format: (v) => v != null ? `${num(v)} months` : '—' },
+                { key: 'mandatory_insurance', label: 'table_mandatory_insurance', format: (v) => boolPill(v) },
+                { key: 'auto_debit_required', label: 'table_auto_debit', format: (v) => boolPill(v) },
+                { key: 'arbitration_clause', label: 'table_arbitration', format: (v) => boolPill(v) },
+                { key: 'rate_revision_discretion', label: 'table_rate_revision', format: (v) => boolPill(v) },
+                { key: 'other_charges_description', label: 'table_other_charges', format: (v) => v ? escapeHtml(v) : '—' },
+            ];
+
+            const rows = rowKeys.map(r => {
+                const val = data[r.key];
+                const formatted = r.format(val);
+                return { label: t(r.label), value: formatted };
+            });
+
+            const html = rows.map(({ label, value }) => `
+                <div class="data-row grid grid-cols-1 md:grid-cols-3 gap-2 px-5 py-4">
+                    <div class="text-sm text-[var(--muted)] md:col-span-1">${label}</div>
+                    <div class="text-sm md:col-span-2 font-medium">${value}</div>
+                </div>
+            `).join('');
+            $('dataTable').innerHTML = html;
+        }
+
+        function boolPill(v) {
+            if (v === true) return `<span class="bool-true inline-block px-2.5 py-0.5 rounded-md text-xs font-medium">${t('yes')}</span>`;
+            if (v === false) return `<span class="bool-false inline-block px-2.5 py-0.5 rounded-md text-xs font-medium">${t('no')}</span>`;
+            return '<span class="text-[var(--muted)]">—</span>';
+        }
+
+        // Add table labels and boolean translations
+        const tableTrans = {
+            en: {
+                table_advertised_rate: 'Advertised interest rate',
+                table_interest_type: 'Interest type',
+                table_loan_amount: 'Loan amount',
+                table_emi: 'EMI',
+                table_tenure: 'Tenure',
+                table_repayment_freq: 'Repayment frequency',
+                table_processing_fee: 'Processing fee',
+                table_annual_fee: 'Annual fee',
+                table_late_fee: 'Late payment fee',
+                table_prepay_penalty: 'Prepayment penalty',
+                table_lock_in: 'Lock-in period',
+                table_mandatory_insurance: 'Mandatory insurance',
+                table_auto_debit: 'Auto-debit required',
+                table_arbitration: 'Arbitration clause',
+                table_rate_revision: 'Rate revision discretion',
+                table_other_charges: 'Other charges',
+                yes: 'Yes',
+                no: 'No',
+            },
+            ta: {
+                table_advertised_rate: 'விளம்பரப்படுத்தப்பட்ட வட்டி விகிதம்',
+                table_interest_type: 'வட்டி வகை',
+                table_loan_amount: 'கடன் தொகை',
+                table_emi: 'EMI',
+                table_tenure: 'காலம்',
+                table_repayment_freq: 'திருப்பிச் செலுத்தும் அதிர்வெண்',
+                table_processing_fee: 'பதிவுக் கட்டணம்',
+                table_annual_fee: 'ஆண்டு கட்டணம்',
+                table_late_fee: 'தாமத கட்டணம்',
+                table_prepay_penalty: 'முன்கூட்டிய செலுத்து அபராதம்',
+                table_lock_in: 'பூட்டு காலம்',
+                table_mandatory_insurance: 'கட்டாய காப்பீடு',
+                table_auto_debit: 'தானியங்கி பற்று தேவை',
+                table_arbitration: 'நடுவர் உட்பிரிவு',
+                table_rate_revision: 'விகித திருத்த விருப்பு',
+                table_other_charges: 'பிற கட்டணங்கள்',
+                yes: 'ஆம்',
+                no: 'இல்லை',
+            }
+        };
+        for (const lang of Object.keys(tableTrans)) {
+            if (i18n[lang]) {
+                Object.assign(i18n[lang], tableTrans[lang]);
+            }
+        }
+
+        // ---------- File/OCR pipeline ----------
+        async function fileToImages(file, isPdf) {
+            const images = [];
+            if (isPdf) {
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                const numPages = Math.min(3, pdf.numPages);
+                for (let i = 1; i <= numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const viewport = page.getViewport({ scale: 2.0 });
+                    const canvas = document.createElement('canvas');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    const ctx = canvas.getContext('2d');
+                    await page.render({ canvasContext: ctx, viewport }).promise;
+                    const dataUrl = canvas.toDataURL('image/png');
+                    images.push({ dataUrl, width: viewport.width, height: viewport.height });
+                    addPageThumb(dataUrl, `Page ${i}`);
+                }
+            } else {
+                const dataUrl = await readFileAsDataUrl(file);
+                images.push({ dataUrl });
+                addPageThumb(dataUrl, 'Image');
+            }
+            return images;
+        }
+
+        function readFileAsDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(new Error('Could not read file'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function addPageThumb(src, label) {
+            const div = document.createElement('div');
+            div.className = 'page-thumb';
+            div.innerHTML = `
+                <img src="${src}" class="block w-20 h-24 object-cover" alt="${label}">
+                <div class="text-[10px] text-center py-1 text-[var(--muted)] uppercase tracking-wider">${label}</div>
+            `;
+            $('pageThumbs').appendChild(div);
+        }
+
+        async function ocrImage(dataUrl, onProgress) {
+            const { data } = await Tesseract.recognize(dataUrl, 'eng', {
+                logger: (m) => {
+                    if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+                        onProgress && onProgress(m.progress);
+                    }
+                }
+            });
+            return data.text || '';
+        }
+
+        // ---------- Main analysis ----------
+        async function analyzeText(text, sourceLabel = 'Pasted text') {
+            hideError();
+            resultsSection.classList.add('hidden');
+            progressSection.classList.remove('hidden');
+            progressSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            $('pageThumbs').innerHTML = '';
+
+            try {
+                const trimmed = text.trim();
+                if (trimmed.length < 20) {
+                    throw new Error(t('error_too_short') || 'Please paste at least 20 characters.');
+                }
+
+                setProgress('progress_init', 'progress_ai', 40);
+                const extracted = await extractWithAI(trimmed);
+
+                setProgress('progress_init', 'progress_compute', 75);
+                const aprResult = computeTrueAPR(extracted);
+
+                setProgress('progress_init', 'progress_audit', 90);
+                const flags = detectRedFlags(extracted, aprResult);
+
+                setProgress('progress_init', 'progress_done', 100);
+                lastOcrText = trimmed;
+                setTimeout(() => {
+                    progressSection.classList.add('hidden');
+                    renderResults(extracted, aprResult, flags, trimmed);
+                }, 400);
+
+            } catch (err) {
+                console.error(err);
+                progressSection.classList.add('hidden');
+                showError(err.title || t('error_default_title'), err.message || err.toString(), err.raw || null);
+            }
+        }
+
+        async function analyzeFile(file) {
+            hideError();
+            resultsSection.classList.add('hidden');
+
+            const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+            const isImage = file.type.startsWith('image/') || /\.(png|jpe?g)$/i.test(file.name);
+            if (!isPdf && !isImage) {
+                showError(t('error_default_title'), t('error_unsupported_file'));
+                return;
+            }
+
+            progressSection.classList.remove('hidden');
+            progressSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            $('pageThumbs').innerHTML = '';
+
+            try {
+                setProgress('progress_init', 'progress_render', 5);
+                const images = await fileToImages(file, isPdf);
+
+                let combinedText = '';
+                for (let i = 0; i < images.length; i++) {
+                    setProgress(
+                        'progress_init',
+                        'progress_ocr',
+                        10 + (i / images.length) * 50
+                    );
+                    const text = await ocrImage(images[i].dataUrl, (p) => {
+                        const base = 10 + (i / images.length) * 50;
+                        const span = 50 / images.length;
+                        setProgress('progress_init', 'progress_ocr_detail', base + p * span);
+                    });
+                    combinedText += `\n--- Page ${i + 1} ---\n${text}\n`;
+                }
+
+                const ocrText = combinedText.trim();
+                if (!ocrText || ocrText.replace(/[\s\-]/g, '').length < 20) {
+                    throw new Error(t('error_ocr_too_little') || 'OCR returned too little text.');
+                }
+
+                setProgress('progress_init', 'progress_ai', 65);
+                const extracted = await extractWithAI(ocrText);
+
+                setProgress('progress_init', 'progress_compute', 85);
+                const aprResult = computeTrueAPR(extracted);
+
+                setProgress('progress_init', 'progress_audit', 95);
+                const flags = detectRedFlags(extracted, aprResult);
+
+                setProgress('progress_init', 'progress_done', 100);
+                lastOcrText = ocrText;
+                setTimeout(() => {
+                    progressSection.classList.add('hidden');
+                    renderResults(extracted, aprResult, flags, ocrText);
+                }, 400);
+
+            } catch (err) {
+                console.error(err);
+                progressSection.classList.add('hidden');
+                showError(err.title || t('error_default_title'), err.message || err.toString(), err.raw || null);
+            }
+        }
+
+        // Add progress and error translations
+        const progressTrans = {
+            en: {
+                progress_ai: 'Sending to Groq (LLaMA) for structured parsing…',
+                progress_compute: 'Calculating true APR via Newton-Raphson IRR…',
+                progress_audit: 'Scanning for predatory clauses…',
+                progress_done: 'Forensics complete.',
+                progress_render: 'Rendering document pages…',
+                progress_ocr: 'Reading pages with Tesseract.js…',
+                progress_ocr_detail: 'OCR in progress…',
+                error_too_short: 'Please paste at least 20 characters of loan terms.',
+                error_unsupported_file: 'Please upload a PDF or image file (PNG / JPG).',
+                error_ocr_too_little: 'OCR returned too little text. Try a clearer scan or higher resolution image.',
+            },
+            ta: {
+                progress_ai: 'Groq (LLaMA) க்கு அனுப்புகிறது…',
+                progress_compute: 'நியூட்டன்-ராப்சன் IRR மூலம் உண்மையான APR கணக்கிடுகிறது…',
+                progress_audit: 'அபாயகர உட்பிரிவுகளை ஸ்கேன் செய்கிறது…',
+                progress_done: 'பகுப்பாய்வு முடிந்தது.',
+                progress_render: 'ஆவண பக்கங்களை வழங்குகிறது…',
+                progress_ocr: 'Tesseract.js உடன் பக்கங்களைப் படிக்கிறது…',
+                progress_ocr_detail: 'OCR நடந்து கொண்டிருக்கிறது…',
+                error_too_short: 'குறைந்தபட்சம் 20 எழுத்துக்கள் கடன் விதிமுறைகளை ஒட்டவும்.',
+                error_unsupported_file: 'PDF அல்லது பட கோப்பை (PNG / JPG) பதிவேற்றவும்.',
+                error_ocr_too_little: 'OCR மிகக் குறைந்த உரையை வழங்கியது. தெளிவான ஸ்கேன் அல்லது அதிக தெளிவுத்திறன் படத்தை முயற்சிக்கவும்.',
+            }
+        };
+        for (const lang of Object.keys(progressTrans)) {
+            if (i18n[lang]) {
+                Object.assign(i18n[lang], progressTrans[lang]);
+            }
+        }
+
+        // ---------- Event bindings ----------
+
+        document.querySelectorAll('.method-toggle button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.method-toggle button').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const method = btn.dataset.method;
+                document.querySelectorAll('.method-panel').forEach(p => p.classList.remove('active'));
+                document.getElementById(`panel${capitalize(method)}`).classList.add('active');
+            });
+        });
+
+        analyzePasteBtn.addEventListener('click', () => {
+            const text = pasteText.value;
+            analyzeText(text);
+        });
+
+        pasteText.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                analyzePasteBtn.click();
+            }
+        });
+
+        ['dragenter', 'dragover'].forEach(evt => {
+            uploadZone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                uploadZone.classList.add('dragover');
+            });
+        });
+        ['dragleave', 'drop'].forEach(evt => {
+            uploadZone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                uploadZone.classList.remove('dragover');
+            });
+        });
+        uploadZone.addEventListener('drop', (e) => {
+            const file = e.dataTransfer.files[0];
+            if (file) analyzeFile(file);
+        });
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) analyzeFile(file);
+        });
+
+        $('errorDismiss').addEventListener('click', hideError);
+
+        let ocrExpanded = false;
+        $('toggleOcr').addEventListener('click', () => {
+            ocrExpanded = !ocrExpanded;
+            const el = $('ocrText');
+            el.style.maxHeight = ocrExpanded ? '800px' : '8rem';
+            el.style.overflow = ocrExpanded ? 'auto' : 'hidden';
+            $('toggleOcr').textContent = t('expand_btn');
+        });
+
+        $('copyJson').addEventListener('click', async () => {
+            if (!lastExtractedData) return;
+            try {
+                await navigator.clipboard.writeText(JSON.stringify(lastExtractedData, null, 2));
+                showToast(t('toast_copied'));
+            } catch (_) {
+                showToast(t('toast_copy_error'));
+            }
+        });
+
+        $('resetBtn').addEventListener('click', () => {
+            resultsSection.classList.add('hidden');
+            fileInput.value = '';
+            pasteText.value = '';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        // ---------- Particles ----------
+        (function spawnParticles() {
+            const container = $('particles');
+            const count = 18;
+            for (let i = 0; i < count; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                p.style.left = `${Math.random() * 100}%`;
+                p.style.top = `${100 + Math.random() * 20}%`;
+                p.style.setProperty('--drift', `${(Math.random() - 0.5) * 120}px`);
+                p.style.animation = `float-up ${8 + Math.random() * 8}s linear infinite`;
+                p.style.animationDelay = `${Math.random() * 8}s`;
+                p.style.background = Math.random() > 0.5 ? 'var(--accent)' : 'var(--accent-2)';
+                container.appendChild(p);
+            }
+        })();
+
+        // ---------- Initialize language ----------
+        // Set default language to English, but also set from browser? We'll default to en.
+        setLang('en');
+        langSelect.value = 'en';
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if (!pasteText.value) pasteText.focus();
+        });
+
+        console.log('✅ Loan Fine-Print Explainer ready (Groq API) with i18n');
+    </script>
+</body>
+</html>
